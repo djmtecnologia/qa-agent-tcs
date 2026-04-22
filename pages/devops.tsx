@@ -6,18 +6,16 @@
 
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { 
   Activity, 
   GitBranch, 
   Database, 
   CheckCircle, 
   XCircle, 
-  Clock,
   TrendingUp,
   AlertTriangle,
-  DollarSign,
-  Users
+  DollarSign
 } from 'lucide-react';
 
 interface DashboardMetrics {
@@ -46,7 +44,7 @@ interface DashboardMetrics {
 }
 
 export default function DevOpsDashboard() {
-  const [metrics, setMetrics] = useState<DashboardMetrics>({
+  const [metrics] = useState<DashboardMetrics>({
     automation: {
       releasesAutomated: 47,
       manualHoursSaved: 235,
@@ -346,7 +344,7 @@ function MetricCard({ icon, title, value, subtitle, color }: {
   );
 }
 
-function StatItem({ label, value }: { label: string; value: string }) {
+function StatItem({ label, value }: { label: string; value: string | number }) {
   return (
     <div>
       <div className="text-sm text-slate-400 mb-1">{label}</div>

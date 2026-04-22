@@ -29,6 +29,7 @@ export interface JediReleaseSprint {
   tipo_branch: string;
   status: string;
   data_geracao: Date;
+  status_po?: string;
 }
 
 export class OracleJediConnector {
@@ -83,7 +84,7 @@ export class OracleJediConnector {
 
     const result = await this.connection.execute<JediReleaseObject>(
       query,
-      { releaseId },
+      { releaseId: releaseSprintId },
       { 
         outFormat: oracledb.OUT_FORMAT_OBJECT,
         fetchInfo: { codigo_fonte: { type: oracledb.BUFFER } }
@@ -114,7 +115,7 @@ export class OracleJediConnector {
 
     const result = await this.connection.execute<JediReleaseSprint>(
       query,
-      { releaseId },
+      { releaseId: releaseSprintId },
       { outFormat: oracledb.OUT_FORMAT_OBJECT }
     );
 
@@ -151,11 +152,16 @@ export class OracleJediConnector {
 
     const result = await this.connection.execute(
       query,
-      { releaseId },
+      { releaseId: releaseSprintId },
       { outFormat: oracledb.OUT_FORMAT_OBJECT }
     );
 
-    return result.rows as any[];
+    return (result.rows ?? []) as Array<{
+      id_releaseobj: number;
+      id_releaseobj_dependencia: number;
+      nome_objeto: string;
+      objeto_dependencia: string;
+    }>;
   }
 
   /**
@@ -195,11 +201,16 @@ export class OracleJediConnector {
 
     const result = await this.connection.execute(
       query,
-      { releaseId },
+      { releaseId: releaseSprintId },
       { outFormat: oracledb.OUT_FORMAT_OBJECT }
     );
 
-    return result.rows as any[];
+    return (result.rows ?? []) as Array<{
+      objeto: string;
+      ordenacao: number;
+      objeto_dependencia: string;
+      ordenacao_dependencia: number;
+    }>;
   }
 }
 

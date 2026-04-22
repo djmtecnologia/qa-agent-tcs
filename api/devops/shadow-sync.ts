@@ -8,7 +8,6 @@ import { getJediConnector, JediReleaseObject, JediReleaseSprint } from '@/lib/or
 import { GitOrchestrator, GitCommitInfo } from '@/lib/git-orchestrator';
 import { LegacyBranchMapper, LegacyBranchType } from '@/lib/legacy-mapper';
 import path from 'path';
-import fs from 'fs/promises';
 
 export interface SyncResult {
   success: boolean;

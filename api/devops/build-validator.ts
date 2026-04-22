@@ -8,6 +8,10 @@ import { GitOrchestrator } from '@/lib/git-orchestrator';
 import { LegacyBranchMapper, LegacyBranchType } from '@/lib/legacy-mapper';
 import { getJediConnector } from '@/lib/oracle-connector';
 
+interface ReleasedObjectFlag {
+  flag_liberado?: string;
+}
+
 export interface ValidationResult {
   isValid: boolean;
   errors: string[];
@@ -46,6 +50,7 @@ export class BuildValidator {
     const errors: string[] = [];
     const warnings: string[] = [];
     const blockers: string[] = [];
+    const validationRules = LegacyBranchMapper.getValidationRules(request.branchType);
 
     console.log(`🔍 Validando build para release ${request.releaseSprintId}...`);
 
@@ -65,26 +70,31 @@ export class BuildValidator {
     }
 
     // 3. Validar working directory limpo
-    const cleanWorkingDir = await this.validateCleanWorkingDirectory();
-    if (!cleanWorkingDir.isValid) {
-      blockers.push(...cleanWorkingDir.errors);
+    let cleanWorkingDir = { isValid: true, errors: [] as string[] };
+    if (validationRules.requiresCleanWorkingDirectory) {
+      cleanWorkingDir = await this.validateCleanWorkingDirectory();
+      if (!cleanWorkingDir.isValid) {
+        blockers.push(...cleanWorkingDir.errors);
+      }
     }
 
     // 4. Validar que todos objetos foram liberados
-    const allObjectsReleased = await this.validateAllObjectsReleased(request.releaseSprintId);
-    if (!allObjectsReleased.isValid) {
-      // Baseado no manual página 2: "Antes de gerar, confirme com o time se todos os objetos já foram liberados"
-      blockers.push(...allObjectsReleased.errors);
+    let allObjectsReleased = { isValid: true, errors: [] as string[] };
+    if (validationRules.requiresAllObjectsReleased) {
+      allObjectsReleased = await this.validateAllObjectsReleased(request.releaseSprintId);
+      if (!allObjectsReleased.isValid) {
+        // Baseado no manual página 2: "Antes de gerar, confirme com o time se todos os objetos já foram liberados"
+        blockers.push(...allObjectsReleased.errors);
+      }
     }
 
     // 5. Validar versão correta do EXE
-    const versionValid = await this.validateExeVersion(request);
+    const versionValid = await this.validateExeVersion();
     if (!versionValid.isValid) {
       warnings.push(...versionValid.errors);
     }
 
     // 6. Validar aprovação PO (se necessário)
-    const validationRules = LegacyBranchMapper.getValidationRules(request.branchType);
     let poApproved = true;
     
     if (validationRules.requiresPOApproval) {
@@ -176,7 +186,9 @@ export class BuildValidator {
       
       // Verificar se existem objetos não liberados (flag_liberado = 'N')
       // Nota: assumindo que existe uma coluna flag_liberado na tabela
-      const notReleasedCount = objects.filter((obj: any) => obj.flag_liberado === 'N').length;
+      const notReleasedCount = (objects as ReleasedObjectFlag[]).filter(
+        (obj) => obj.flag_liberado === 'N'
+      ).length;
       
       if (notReleasedCount > 0) {
         return {
@@ -200,7 +212,7 @@ export class BuildValidator {
   /**
    * Valida versão do executável
    */
-  private async validateExeVersion(request: BuildRequest): Promise<{ isValid: boolean; errors: string[] }> {
+  private async validateExeVersion(): Promise<{ isValid: boolean; errors: string[] }> {
     // Lógica para validar que a versão do .exe é compatível
     // Por enquanto, apenas warning
     return {
@@ -220,7 +232,7 @@ export class BuildValidator {
       const releaseInfo = await jedi.getReleaseInfo(releaseSprintId);
       
       // Assumindo que existe um campo status_po na release
-      if ((releaseInfo as any)?.status_po !== 'APROVADO') {
+      if (releaseInfo?.status_po !== 'APROVADO') {
         return {
           isValid: false,
           errors: [

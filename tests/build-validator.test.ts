@@ -115,7 +115,7 @@ describe('BuildValidator', () => {
 
       // Assert
       expect(result.isValid).toBe(false);
-      expect(result.blockers).toContain(
+      expect(result.blockers).toContainEqual(
         expect.stringContaining('ainda não foi aprovada pelo PO')
       );
     });
@@ -139,7 +139,7 @@ describe('BuildValidator', () => {
 
       // Assert
       expect(result.isValid).toBe(false);
-      expect(result.errors).toContain(
+      expect(result.errors).toContainEqual(
         expect.stringContaining('módulos estão bloqueados')
       );
     });
@@ -160,7 +160,7 @@ describe('BuildValidator', () => {
 
       // Assert
       expect(result.isValid).toBe(false);
-      expect(result.blockers).toContain(
+      expect(result.blockers).toContainEqual(
         expect.stringContaining('não permite geração de executável')
       );
     });
